@@ -22,24 +22,33 @@ function [] = sysgensim_gui()
 %
 % You should have received a copy of the GNU General Public License along
 % with this program. If not, see <http://www.gnu.org/licenses/>.
+%
+% Modificado para la tesis (2026): generador aleatorio sin RandStream y unidades 'pixels', para GNU Octave;
+% pestaña «Temporal expression» que genera series temporales con resim_densa.m (extensión de la tesis)
+% (ver README.md de esta carpeta).
 
 
 % Set seed for random number generation
-R = RandStream('mt19937ar','seed',sum(100*clock));
-
-% Use setDefaultStream if using a pre-2011 version of MATLAB
-if verLessThan('matlab', '7.12')
-    RandStream.setDefaultStream(R);
+if exist('OCTAVE_VERSION', 'builtin') % GNU Octave: no RandStream
+    rand('state', sum(100*clock));
+    randn('state', sum(100*clock));
 else
-% Use setGlobalStream if using a post-2010 version of MATLAB
-    RandStream.setGlobalStream(R);
+    R = RandStream('mt19937ar','seed',sum(100*clock));
+
+    % Use setDefaultStream if using a pre-2011 version of MATLAB
+    if verLessThan('matlab', '7.12')
+        RandStream.setDefaultStream(R);
+    else
+    % Use setGlobalStream if using a post-2010 version of MATLAB
+        RandStream.setGlobalStream(R);
+    end
 end
 
 % Get screen size
 scrsz = get(0,'ScreenSize');
 
 % Desired sizes of the main panel
-panel_height = 450;
+panel_height = 475;   % 450 en el original; +25 para la fila del botón «Temporal expression»
 panel_width = 625;
 
 % Outlying panel
@@ -58,11 +67,11 @@ COL = get(S.fig,'Color');
 
 % Panel to include SysGenSIM panel
 S.main_panel_position = [0 0 panel_width fig_height];
-S.main_panel = uipanel('Units','Pix','Position',S.main_panel_position,...
+S.main_panel = uipanel('Units','pixels','Position',S.main_panel_position,...
     'BackgroundColor',COL);
 
 % Positions
-panel_position = [10 10 panel_width-20 fig_height-80]; % Width = 680
+panel_position = [10 10 panel_width-20 fig_height-105]; % Width = 680
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -107,6 +116,12 @@ S.output_panel = uipanel('Parent',S.main_panel,...
     'Visible','Off');
 S.experiment_panel = uipanel('Parent',S.main_panel,...
     'Title',' Experiment Settings ',...
+    'Units', 'Pixels', ...
+    'BackgroundColor','White',...
+    'Position',panel_position,...
+    'Visible','Off');
+S.temporal_panel = uipanel('Parent',S.main_panel,...
+    'Title',' Temporal Expression ',...
     'Units', 'Pixels', ...
     'BackgroundColor','White',...
     'Position',panel_position,...
@@ -159,6 +174,13 @@ S.to_output_panel = uicontrol('Parent',S.main_panel,...
     'Position', [390 fig_height-60 160 20], ...
     'BackgroundColor',COL,...
     'Callback', {@go_to_output_panel,S});
+
+S.to_temporal_panel = uicontrol('Parent',S.main_panel,...
+    'Style', 'PushButton', ...
+    'String', 'Temporal expression', ...
+    'Position', [10 fig_height-85 160 20], ...
+    'BackgroundColor',COL,...
+    'Callback', {@go_to_temporal_panel,S});
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1055,6 +1077,85 @@ S.correlation_distributions = uicontrol('Parent',S.output_panel,...
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Temporal expression (extensión de la tesis: resim_densa.m)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+S.temporal_enable = uicontrol('Parent',S.temporal_panel,...
+    'Style','CheckBox',...
+    'String', '  Generate temporal expression (time series)', ...
+    'BackgroundColor','White',...
+    'Value',0,...
+    'Position', [20 322 450 20]);
+% Parámetros de temporal_expression_logic.m; valores iniciales: los de entradas/p_candA.mat
+P0 = load(fullfile(fileparts(mfilename('fullpath')), 'entradas', 'p_candA.mat'));
+% campo, rótulo, valor inicial, x, y (del rótulo)
+tp = { ...
+    't_points',     'Time points',          100000,              20, 300; ...
+    't_dt',         'Sampling interval',    P0.p.t_dt,          165, 300; ...
+    't_substeps',   'Substeps', P0.p.t_substeps,    310, 300; ...
+    't_burnin',     'Burn-in (points)',     P0.p.t_burnin,      455, 300; ...
+    't_noise',      'Intrinsic noise',      P0.p.t_noise,        20, 245; ...
+    't_delay_min',  'Min delay',            P0.p.t_delay_min,   165, 245; ...
+    't_delay_max',  'Max delay',            P0.p.t_delay_max,   310, 245; ...
+    't_input_frac', 'Input TF fraction',    P0.p.t_input_frac,  455, 245; ...
+    't_input_amp',  'Input amplitude',      P0.p.t_input_amp,    20, 190; ...
+    't_input_tau',  'Input corr. time',     P0.p.t_input_tau,   165, 190; ...
+    't_seed',       'Random seed',          1,                  310, 190  ...
+    };
+S.temporal_fields = tp(1:end-2, 1);     % los que pasan a resim_densa como p.t_*
+for tk = 1:size(tp,1)
+    S.(['text_' tp{tk,1}]) = uicontrol('Parent',S.temporal_panel,...
+        'Style','Text', ...
+        'String', tp{tk,2}, ...
+        'BackgroundColor','White',...
+        'Position',[tp{tk,4} tp{tk,5} 130 15]);
+    S.(tp{tk,1}) = uicontrol('Parent',S.temporal_panel,...
+        'Style','Edit', ...
+        'String', num2str(tp{tk,3}), ...
+        'BackgroundColor',COL,...
+        'Position',[tp{tk,4}+25 tp{tk,5}-25 80 25]);
+end
+S.text_t_output = uicontrol('Parent',S.temporal_panel,...
+    'Style','Text', ...
+    'String', 'Output folder', ...
+    'HorizontalAlignment','Left', ...
+    'BackgroundColor','White',...
+    'Position',[20 120 100 15]);
+S.t_output = uicontrol('Parent',S.temporal_panel,...
+    'Style','Edit', ...
+    'String', 'datos/densa20_g200_t100k', ...
+    'BackgroundColor',COL,...
+    'Position',[125 115 330 25]);
+% capas no medidas (conjuntos B y C): casilla y límites [min max]
+tc = { ...
+    'prot',  '  Unmeasured protein: degradation rate',   80, {'prot_min',0.05; 'prot_max',0.3}; ...
+    'burst', '  Transcriptional bursts: ON / OFF rates', 50, {'kon_min',1; 'kon_max',4; 'koff_min',0.5; 'koff_max',2} ...
+    };
+for tk = 1:size(tc,1)
+    S.([tc{tk,1} '_enable']) = uicontrol('Parent',S.temporal_panel,...
+        'Style','CheckBox',...
+        'String', tc{tk,2}, ...
+        'BackgroundColor','White',...
+        'Value',0,...
+        'Position', [20 tc{tk,3} 300 20]);
+    for tj = 1:size(tc{tk,4},1)
+        S.(tc{tk,4}{tj,1}) = uicontrol('Parent',S.temporal_panel,...
+            'Style','Edit', ...
+            'String', num2str(tc{tk,4}{tj,2}), ...
+            'BackgroundColor',COL,...
+            'Position',[325+(tj-1)*65 tc{tk,3}-2 55 25]);
+    end
+end
+S.text_temporal_help = uicontrol('Parent',S.temporal_panel,...
+    'Style','Text', ...
+    'String', {'Time unit = 1/lambda. Also used: replicates, network size and average degree,', ...
+               'cooperativity (Constant) and measurement noise SD (Gaussian).'}, ...
+    'HorizontalAlignment','Left', ...
+    'BackgroundColor','White',...
+    'Position',[20 5 560 35]);
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Experiment settings
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -1516,6 +1617,7 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
         set(S.genotype_panel,'Visible','Off');
         set(S.model_panel,'Visible','Off');
         set(S.output_panel,'Visible','Off');
+        set(S.temporal_panel,'Visible','Off');
     end
 
     function go_to_network_panel(varargin)
@@ -1526,6 +1628,7 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
         set(S.genotype_panel,'Visible','Off');
         set(S.model_panel,'Visible','Off');
         set(S.output_panel,'Visible','Off');
+        set(S.temporal_panel,'Visible','Off');
     end
 
     function go_to_perturbation_panel(varargin)
@@ -1536,6 +1639,7 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
         set(S.genotype_panel,'Visible','Off');
         set(S.model_panel,'Visible','Off');
         set(S.output_panel,'Visible','Off');
+        set(S.temporal_panel,'Visible','Off');
     end
 
     function go_to_genotype_panel(varargin)
@@ -1546,6 +1650,7 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
         set(S.genotype_panel,'Visible','On');
         set(S.model_panel,'Visible','Off');
         set(S.output_panel,'Visible','Off');
+        set(S.temporal_panel,'Visible','Off');
     end
 
     function go_to_model_panel(varargin)
@@ -1556,6 +1661,7 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
         set(S.genotype_panel,'Visible','Off');
         set(S.model_panel,'Visible','On');
         set(S.output_panel,'Visible','Off');
+        set(S.temporal_panel,'Visible','Off');
     end
 
     function go_to_output_panel(varargin)
@@ -1566,6 +1672,18 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
         set(S.genotype_panel,'Visible','Off');
         set(S.model_panel,'Visible','Off');
         set(S.output_panel,'Visible','On');
+        set(S.temporal_panel,'Visible','Off');
+    end
+
+    function go_to_temporal_panel(varargin)
+        S = varargin{3};
+        set(S.welcome_panel,'Visible','Off');
+        set(S.network_panel,'Visible','Off');
+        set(S.perturbation_panel,'Visible','Off');
+        set(S.genotype_panel,'Visible','Off');
+        set(S.model_panel,'Visible','Off');
+        set(S.output_panel,'Visible','Off');
+        set(S.temporal_panel,'Visible','On');
     end
 
 
@@ -1575,6 +1693,30 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
 
     function run_callback(varargin)
         S = varargin{3};
+
+        % Expresión temporal (extensión de la tesis): resim_densa.m con los campos de la interfaz
+        if get(S.temporal_enable,'Value') == 1
+            if get(S.network,'Value') ~= 3 || get(S.h_distribution,'Value') ~= 1 || ...
+                    get(S.measurement_noise_distribution,'Value') ~= 3
+                error(['Temporal expression requires a Scale-Free network, a Constant cooperativity ' ...
+                       'coefficient and Gaussian measurement noise']);
+            end
+            num = @(h) str2num(get(h,'String'));
+            prot = []; burst = [];
+            if get(S.prot_enable,'Value') == 1
+                prot = [num(S.prot_min) num(S.prot_max)];
+            end
+            if get(S.burst_enable,'Value') == 1
+                burst = [num(S.kon_min) num(S.kon_max) num(S.koff_min) num(S.koff_max)];
+            end
+            temporal = struct();
+            for tk = 1:numel(S.temporal_fields)
+                temporal.(S.temporal_fields{tk}) = num(S.(S.temporal_fields{tk}));
+            end
+            resim_densa(num(S.repeat), num(S.mn_par2), temporal.t_points, get(S.t_output,'String'), ...
+                num(S.t_seed), num(S.average_degree), [], num(S.h_par1), num(S.ng), prot, burst, temporal);
+            return
+        end
         
         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
         
@@ -1842,13 +1984,17 @@ set(S.measurement_noise_distribution,'Callback',{@measurement_noise_callback,S})
         
         % Save the random number default stream and the internal state of its generator.
         % Use getDefaultStream if using a pre-2011 version of MATLAB
-        if verLessThan('matlab', '7.12')
+        if exist('OCTAVE_VERSION', 'builtin') % GNU Octave: no RandStream
+            p.RandStream = [];
+            p.RandStream_State = rand('state');
+        elseif verLessThan('matlab', '7.12')
             p.RandStream = RandStream.getDefaultStream;
+            p.RandStream_State = get(p.RandStream,'State');
         else
         % Use getGlobalStream if using a post-2010 version of MATLAB
             p.RandStream = RandStream.getGlobalStream;
+            p.RandStream_State = get(p.RandStream,'State');
         end
-        p.RandStream_State = get(p.RandStream,'State');
         
         % Set directory to save the output files
         p.output_dir = 'output';

@@ -41,6 +41,9 @@ function ret = eq_simplified_model(G,V,A_syn,K_syn,h_syn,lambda,A_deg,K_deg,h_de
 %
 % You should have received a copy of the GNU General Public License along
 % with this program. If not, see <http://www.gnu.org/licenses/>.
+%
+% Modificado para la tesis (2026): ^ por .^ en los factores de Hill, para GNU Octave
+% (ver README.md de esta carpeta).
 
 % Compute wild-type
 if wt
@@ -52,14 +55,14 @@ if wt
     if nnz(A_syn)
         for i = I
             for j = find(A_syn(:,i))'
-                prod_syn(i) = prod_syn(i) * ( 1 + A_syn(j,i) * G(j) ^ h_syn(j,i) / ( G(j) ^ h_syn(j,i) + K_syn(j,i) ^ h_syn(j,i) ) );
+                prod_syn(i) = prod_syn(i) * ( 1 + A_syn(j,i) * G(j) .^ h_syn(j,i) / ( G(j) .^ h_syn(j,i) + K_syn(j,i) .^ h_syn(j,i) ) );
             end
         end
     end
     if nnz(A_deg)
         for i = I
             for j = find(A_deg(:,i))'
-                prod_deg(i) = prod_deg(i) * ( 1 + A_deg(j,i) * G(j) ^ h_deg(j,i) / ( G(j) ^ h_deg(j,i) + K_deg(j,i) ^ h_deg(j,i) ) );
+                prod_deg(i) = prod_deg(i) * ( 1 + A_deg(j,i) * G(j) .^ h_deg(j,i) / ( G(j) .^ h_deg(j,i) + K_deg(j,i) .^ h_deg(j,i) ) );
             end
         end
     end
@@ -85,14 +88,14 @@ else
         if nnz(A_syn)
             for i = I
                 for j = find(A_syn(:,i))'
-                    prod_syn(i) = prod_syn(i) * ( 1 + A_syn(j,i) * G(j) ^ h_syn(j,i) / ( G(j) ^ h_syn(j,i) + K_syn(j,i) ^ h_syn(j,i) ) );
+                    prod_syn(i) = prod_syn(i) * ( 1 + A_syn(j,i) * G(j) .^ h_syn(j,i) / ( G(j) .^ h_syn(j,i) + K_syn(j,i) .^ h_syn(j,i) ) );
                 end
             end
         end
         if nnz(A_deg)
             for i = I
                 for j = find(A_deg(:,i))'
-                    prod_deg(i) = prod_deg(i) * ( 1 + A_deg(j,i) * G(j) ^ h_deg(j,i) / ( G(j) ^ h_deg(j,i) + K_deg(j,i) ^ h_deg(j,i) ) );
+                    prod_deg(i) = prod_deg(i) * ( 1 + A_deg(j,i) * G(j) .^ h_deg(j,i) / ( G(j) .^ h_deg(j,i) + K_deg(j,i) .^ h_deg(j,i) ) );
                 end
             end
         end
@@ -121,14 +124,14 @@ else
         if nnz(A_syn)
             for i = I
                 for j = find(A_syn(:,i))'
-                    prod_syn(i) = prod_syn(i) * ( 1 + A_syn(j,i) * G(j) ^ h_syn(j,i) / ( G(j) ^ h_syn(j,i) + K_syn(j,i) ^ h_syn(j,i) ) );
+                    prod_syn(i) = prod_syn(i) * ( 1 + A_syn(j,i) * G(j) .^ h_syn(j,i) / ( G(j) .^ h_syn(j,i) + K_syn(j,i) .^ h_syn(j,i) ) );
                 end
             end
         end
         if nnz(A_deg)
             for i = I
                 for j = find(A_deg(:,i))'
-                    prod_deg(i) = prod_deg(i) * ( 1 + A_deg(j,i) * G(j) ^ h_deg(j,i) / ( G(j) ^ h_deg(j,i) + K_deg(j,i) ^ h_deg(j,i) ) );
+                    prod_deg(i) = prod_deg(i) * ( 1 + A_deg(j,i) * G(j) .^ h_deg(j,i) / ( G(j) .^ h_deg(j,i) + K_deg(j,i) .^ h_deg(j,i) ) );
                 end
             end
         end

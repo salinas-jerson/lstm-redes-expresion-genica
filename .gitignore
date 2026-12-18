@@ -1,0 +1,28 @@
+# Entornos y caché de Python
+.env/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Datos simulados y resultados: no se versionan; se regeneran con scripts/
+datos/
+train/
+runs/
+*.pth
+*.npz
+*.log
+
+# Documento de la tesis y archivos de trabajo
+pdf_LAtext/
+tesis/
+*.pdf
+!sysgensim/doc/sysgensim_manual.pdf
+*.aux
+*.tex
+
+# Editores y sistema
+.vscode/
+.idea/
+*.swp
+.DS_Store

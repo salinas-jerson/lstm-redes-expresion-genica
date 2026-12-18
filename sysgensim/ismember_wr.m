@@ -19,9 +19,12 @@ function [TF,LOC] = ismember_wr(A,S)
 %
 % You should have received a copy of the GNU General Public License along
 % with this program. If not, see <http://www.gnu.org/licenses/>.
+%
+% Modificado para la tesis (2026): en GNU Octave se usa la llamada sin 'legacy'
+% (ver README.md de esta carpeta).
 
 
-if verLessThan('matlab', '8.1')
+if exist('OCTAVE_VERSION', 'builtin') || verLessThan('matlab', '8.1')
     [TF,LOC] = ismember(A,S);
 else
     [TF,LOC] = ismember(A,S,'legacy');

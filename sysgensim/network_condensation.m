@@ -34,10 +34,21 @@ function [SCC,SCC_heights] = network_condensation(A)
 %
 % You should have received a copy of the GNU General Public License along
 % with this program. If not, see <http://www.gnu.org/licenses/>.
+%
+% Modificado para la tesis (2026): componentes y orden topológico propios en GNU Octave
+% (ver README.md de esta carpeta).
 
 fprintf('Condensing the network...\n')
 
-if graphisdag(A) % Matrix A already represents a directed acyclic graph
+octave = exist('OCTAVE_VERSION', 'builtin'); % GNU Octave: no graphisdag, graphconncomp, graphtopoorder
+if octave
+    [S,C] = componentes_fuertes(A);
+    es_dag = S == length(A) && ~any(diag(A));
+else
+    es_dag = graphisdag(A);
+end
+
+if es_dag % Matrix A already represents a directed acyclic graph
     S = length(A);
     SCC = cell(S,1);
     for i = 1 : S
@@ -45,7 +56,9 @@ if graphisdag(A) % Matrix A already represents a directed acyclic graph
     end
     Ac = A;
 else % Matrix A does not represent a directed acyclic graph
-    [S,C] = graphconncomp(A);
+    if ~octave
+        [S,C] = graphconncomp(A);
+    end
     SCC = cell(S,1);
     for i = 1 : S
         SCC{i} = find(C == i);
@@ -59,7 +72,11 @@ else % Matrix A does not represent a directed acyclic graph
 end
 
 % Topological order to explore nodes of the condensed network
-SCC_topo_order = graphtopoorder(Ac);
+if octave
+    SCC_topo_order = orden_topologico(Ac);
+else
+    SCC_topo_order = graphtopoorder(Ac);
+end
 
 SCC_heights = ones(S, 1);
 Ac_trans = Ac';
@@ -72,4 +89,36 @@ end
 
 fprintf('... Done!\n\n')
 
+end
+
+
+function [S,C] = componentes_fuertes(A)
+% Componentes fuertemente conexas (como graphconncomp): bloques de la descomposición
+% de Dulmage-Mendelsohn de A con la diagonal llena.
+n = length(A);
+[p,~,r] = dmperm(sparse(logical(A)) | speye(n));
+S = length(r) - 1;
+C = zeros(1,n);
+for k = 1 : S
+    C(p(r(k) : r(k+1)-1)) = k;
+end
+end
+
+
+function orden = orden_topologico(Ac)
+% Orden topológico de un grafo acíclico (como graphtopoorder), algoritmo de Kahn.
+grado = full(sum(Ac ~= 0, 1));
+pendientes = find(grado == 0);
+orden = zeros(1, 0);
+while ~isempty(pendientes)
+    i = pendientes(1);
+    pendientes(1) = [];
+    orden(end+1) = i;
+    for j = find(Ac(i, :))
+        grado(j) = grado(j) - 1;
+        if grado(j) == 0
+            pendientes(end+1) = j;
+        end
+    end
+end
 end
