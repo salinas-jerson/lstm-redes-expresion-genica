@@ -1,0 +1,46 @@
+- Sample node degrees from discrete distributions instead of continue
+  distributions
+- Add modularization algorithm (pinno)
+- Example files
+- Degradation regulation by microRNAs (soranzo)
+- Time series in addition to steady states
+- Export equations in SBML format
+- Add to the topological properties output file:
+   - the node clustering coefficient, i.e. for node i C_i = 2 q_i / (k_i 
+     (k_i - 1)), where q_i is the number of edges between the immediate 
+     neighbors of i and k_i is the node degree of i (sum of indegree and 
+     outdegree)
+   - network modularity for modular networks, see below
+- Simulate other types of interactions among regulators, like cooperative 
+  activation
+- Simulate also epigenetics factors
+
+- Help text for all functions (soranzo,pinno)
+  - done: acyclic_random_network.m , random_network.m , 
+    smallworld_network.m , truncated_randn.m
+
+Network modularity
+------------------
+
+Q = 1 / 2m * \sum_{r = 1}^nm \sum_{i,j \in M_r} A_{i,j} - k_i k_j / 2m = 
+  = 1 / 2m * \sum_{i,j = 1}^n \delta(c_i,c_j) A_{i,j} - k_i k_j / 2m = 
+  = 1 / 2m * \sum_{i,j = 1}^n \delta(c_i,c_j) B_{i,j} = 
+  = 1 / 2m * \sum_{i,j = 1}^n B_{i,j} \sum_{r = 1}^nm S_{i,r} S_{j,r} = 
+  = 1 / 2m * \sum_{r = 1}^nm \sum_{i = 1}^n S_{i,r} \sum_{j = 1}^n B_{i,j} S_{j,r} =
+  = 1 / 2m * \sum_{r = 1}^nm \sum_{i = 1}^n S^T_{r,i} (BS)_{i,r} =
+  = 1 / 2m * \sum_{r = 1}^nm (S^{T}BS)_{r,r} =
+  = 1 / 2m * tr(S^{T}BS)
+
+where:
+- m is the total number of edges in the network
+- nm is the number of modules
+- i and j are nodes
+- M_r is a module
+- A is the adjacency matrix of the network
+- k_i is the degree of node i
+- n is the number of nodes in the network
+- \delta is the Kronecker delta function
+- c_i is the module to which node i belongs
+- B is the n x n matrix, called modularity matrix, simply defined as B_{i,j} = A_{i,j} - k_i k_j / 2m
+- S is the n x nm matrix defined as S_{i,r} = 1 if node i belongs to module r, and 0 otherwise
+- tr is the trace of a square matrix, i.e. the sum of the elements on the main diagonal
