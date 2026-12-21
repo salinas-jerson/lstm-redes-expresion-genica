@@ -58,15 +58,14 @@ Cada script corresponde a un experimento de la tesis; la última columna indica 
 | 1 | `01_ag.sh lstm` y `01_ag.sh mlp` | `ag` | `ag_<red>_todos_todos200_densa20/` | 9.2.1 Evolución del algoritmo genético |
 | 2 | `02_semillas.sh tesis` | `semillas` | `semillas_<red>_.../<nombre>_s1..s5/` | 9.2.2 Análisis estadístico; 9.2.3 Modelo final |
 | 3 | `03_validacion_BC.sh ambos` | `validacion` | `validacion_<red>_<B\|C>/` | 9.4 Robustez ante mecanismos no observados |
-| 4 | `04_memoria.sh` | `memoria` | `memoria_densa20_g09i1/`, `memoria_densa20_recorte4/` | 9.5 Longitud de la historia |
-| 5 | `05_arquitecturas.sh` | `memoria`, `confirmar` | `memoria_densa20_recorte4/`, `confirmar_densa20/` | 9.5 Arquitecturas de la corrección LSTM |
+| 4 | `04_memoria.sh` | `memoria` | `memoria_densa20_g09i1/`, `memoria_densa20_g16i6/` | 9.5 Longitud de la historia |
+| 5 | `05_arquitecturas.sh` | `memoria`, `confirmar` | `memoria_densa20_recorte4_ref/`, `confirmar_densa20/` | 9.5 Arquitecturas de la corrección LSTM |
 | 6 | `06_curva.sh` | `curva` | `curva_densa20/{lstm,mlp}_n<N>/` | 9.5 Cantidad de datos de entrenamiento |
 | 7 | `07_lstm_sola.sh` | `lstm_sola` | `lstm_sola_densa20/` | 9.5 LSTM sin la base |
 
 Los pasos 3, 4 y 6 usan la configuración final de cada red (la de mayor skill medio en validación entre la
-referencia y el mejor del AG), así que van después del paso 2. Los pasos 4 (con 1 de cada 4 ventanas) y 5 usan,
-como indica la tesis, la configuración de LSTM de una etapa previa de la búsqueda (`INDIVIDUO_PREVIO` en
-`run_regrs.py`: 2 pasos y 256 unidades ocultas).
+referencia y el mejor del AG), así que van después del paso 2. El paso 5 usa el individuo de referencia, que no
+depende del AG ni se ajustó a ninguna de las arquitecturas comparadas.
 
 **Configuraciones de la tesis.** Para reentrenar los modelos de la tesis sin repetir el AG (el AG con varios
 individuos a la vez no es reproducible bit a bit, así que otra corrida puede encontrar otro mejor individuo):
@@ -127,7 +126,8 @@ Cromosoma (`run_regrs.py:geneSegment`):
 |---|---|
 | AG con 1 / 2 / 3 individuos a la vez | ~1.3 / ~2.3 / ~3.4 GB en el pico de cada generación |
 | Semillas y validación (1 entrenamiento) | ~1 GB (hasta 1.7 GB al ajustar la base en B y C) |
-| Memoria (ventana de 80 instantes), 2 historias a la vez | ~1–1.8 GB |
+| Memoria (ventana de 80 instantes), 2 a 4 historias a la vez | ~1–1.8 GB |
+| Confirmación de arquitecturas, 4 corridas a la vez | ~1.3 GB |
 | Curva de aprendizaje, 3 tamaños a la vez | ~0.5–1.6 GB según el tamaño |
 
 - Los individuos o corridas «a la vez» son hilos de un mismo proceso: comparten los datos y la base VARSigmoide.

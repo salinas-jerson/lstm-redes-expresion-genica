@@ -10,8 +10,8 @@
 #                 -> train/validacion_<modelo>_<B|C>/
 #   "memoria"     longitud de la historia y arquitecturas de la corrección, ventana de 80 instantes (Sección 9.5)
 #                 -> train/memoria_densa20<sufijo>/<arq>_p<pasos>/
-#   "confirmar"   LSTM + LSTM bidireccional frente a la LSTM simple, todas las ventanas, semillas 1 y 2 (Sección 9.5)
-#                 -> train/confirmar_densa20/<arq>_s<semilla>/
+#   "confirmar"   una corrección frente a la LSTM simple con el individuo de referencia (2 pasos), todas las
+#                 ventanas, semillas 1 y 2 (Sección 9.5) -> train/confirmar_densa20/<arq>_s<semilla>/
 #   "lstm_sola"   LSTM sin la base VARSigmoide, directa y sobre la persistencia (Sección 9.5) -> train/lstm_sola_densa20/
 #   "curva"       configuración final con los últimos N registros de entrenamiento (Sección 9.5)
 #                 -> train/curva_densa20/<modelo>_n<N>/
@@ -44,10 +44,10 @@ _p.add_argument("--individuo", default=None, help='(modo semillas) entrena solo 
                                                  'con --semillas, en carpetas <--nombre>_s<semilla>')
 _p.add_argument("--nombre", default="mejor", help="(modo semillas con --individuo) prefijo de las carpetas")
 _p.add_argument("--semillas", default="1,2", help='(modos semillas con --individuo y confirmar) p. ej. "1,2"')
-_p.add_argument("--config", choices=("final", "previa"), default="final",
-                help="(modo memoria) configuración de la LSTM: la final o la de una etapa previa de la búsqueda")
+_p.add_argument("--config", choices=("final", "referencia"), default="final",
+                help="(modo memoria) configuración de la LSTM: la final o la del individuo de referencia")
 _p.add_argument("--arqs", default="lstm", help="(modos memoria y confirmar) correcciones: lstm,mlp,bilstm,apilada,ejes,inter")
-_p.add_argument("--pasos", default=None, help='(modo memoria) pasos de historia, p. ej. "2,20,40,80"')
+_p.add_argument("--pasos", default=None, help='(modo memoria) pasos de historia, p. ej. "2,20,40,80"; (modo confirmar) los pasos del individuo')
 _p.add_argument("--recorte", type=int, default=1, help="(modo memoria) usa 1 de cada n ventanas de entrenamiento")
 _p.add_argument("--sufijo", default="", help='(modo memoria) sufijo de la carpeta de resultados, p. ej. "_g09i1"')
 _p.add_argument("--registros", default="5000,20000,40000,60000", help="(modo curva) registros de entrenamiento")
@@ -125,10 +125,6 @@ geneSegment = [
 GENES_LOG = (3, 6)
 # Individuo de referencia: la mejor configuración de las pruebas exploratorias (3 pasos, 128 unidades, tasa 1e-3).
 individuo_ref = [3, 5, 32, 0.001, 0.9, 0.999, 1e-5, 0, 256, 0, 1.0]
-# Configuración de la LSTM seleccionada en una etapa previa de la búsqueda (2 pasos, 256 unidades): la usan, como
-# indica la tesis, las arquitecturas de la corrección, su confirmación y la historia con 1 de cada 4 ventanas.
-INDIVIDUO_PREVIO = [2, 5, 64, 0.0013826979149698716, 0.804601128535291, 0.9023142423392487,
-                    1.0041547454981512e-05, 0, 329, 0, 0.500001]
 
 
 def _ocupada(ruta):
@@ -245,7 +241,8 @@ elif MODO == "memoria":
     if _a.pasos:
         PASOS_MEMORIA = tuple(int(v) for v in _a.pasos.split(","))
     raiz = f"train/memoria{SUF_DATOS}" + (f"_recorte{_a.recorte}" if _a.recorte > 1 else "") + _a.sufijo
-    mejor = list(INDIVIDUO_PREVIO) if _a.config == "previa" else individuo_final("lstm")
+    # referencia: configuración independiente del AG, neutral entre las arquitecturas de la corrección
+    mejor = list(individuo_ref) if _a.config == "referencia" else individuo_final("lstm")
     print(f"memoria: ventana de datos {VENTANA}; mejor individuo {mejor}; pasos {PASOS_MEMORIA} -> {raiz}")
     ARQ_MEM = {"lstm": VARSigmoideLSTM, "bilstm": VARSigmoideBiLSTM, "apilada": VARSigmoideLSTMApilada,
                "ejes": VARSigmoideLSTMEjes, "inter": VARSigmoideLSTMInter}
@@ -348,32 +345,53 @@ elif MODO == "curva":
         list(ex.map(_una, trabajos))
     print(f"\nlisto -> {raiz}.")
 elif MODO == "confirmar":
+    # una corrección frente a la LSTM simple con todas las ventanas y varias semillas, con el individuo de referencia
+    # (la configuración con que se compararon las arquitecturas) y los pasos de --pasos (por defecto 2)
     import gc, random
     leer.VENTANAS_VISTA = True      # ventanas sin copia: menos memoria (mismos valores)
     raiz = f"train/confirmar{SUF_DATOS}"
-    mejor = list(INDIVIDUO_PREVIO)
+    mejor = list(individuo_ref)
+    mejor[0] = int(_a.pasos.split(",")[0]) if _a.pasos else 2
     ARQ_C = {"lstm": VARSigmoideLSTM, "bilstm": VARSigmoideBiLSTM, "apilada": VARSigmoideLSTMApilada,
              "ejes": VARSigmoideLSTMEjes, "inter": VARSigmoideLSTMInter}
     MODELOS.update(ARQ_C)
     sems = [int(v) for v in _a.semillas.split(",")]
     print(f"confirmar: {_a.arqs} | semillas {sems} | individuo {mejor} -> {raiz}")
     ga0 = None
-    for sem in sems:                      # por semilla: cada par se completa antes de pasar a la siguiente
+    trabajos = []
+    for sem in sems:
         for arq in _a.arqs.split(","):
             ruta = f"{raiz}/{arq}_s{sem}"
-            if os.path.exists(f"{ruta}/historial.csv"):
-                print(f"  {arq} semilla {sem}: ya entrenado, se omite")
+            if os.path.exists(f"{ruta}/historial.csv") or _ocupada(ruta):
+                print(f"  {arq} semilla {sem}: ya entrenado o en curso, se omite")
                 continue
-            random.seed(sem); np.random.seed(sem); torch.manual_seed(sem)
-            ga = crear_ga(ENTRADA, arq, ruta, 1, 1, 1, None, 1, epocas=EPOCAS_AG)
+            _tomar(ruta)
+            ga = crear_ga(ENTRADA, arq, ruta, 1, 1, 1, None, 1, epocas=EPOCAS_AG, etiqueta=f"{arq.upper()} s{sem} ")
             if ga0 is None:
                 ga0 = ga
             else:
                 ga.compartir_datos(ga0)
+            trabajos.append((ruta, ga, sem))
+    def _una(t_):
+        ruta, ga, sem = t_
+        random.seed(sem); np.random.seed(sem); torch.manual_seed(sem)
+        try:
             ga.evaluar([list(mejor)])
-            if ga is not ga0:
-                del ga
-            gc.collect()
+        except Exception:
+            import traceback
+            print(f"{ruta}: ERROR\n{traceback.format_exc()}", flush=True)
+        _soltar(ruta)
+        gc.collect()
+    # con --paralelo > 1 las corridas van en hilos del mismo proceso y comparten los datos; el generador aleatorio de
+    # torch es común a los hilos, así que cada corrida no es reproducible bit a bit
+    print(f"{len(trabajos)} corridas por entrenar, {N_PARALELO} a la vez, {torch.get_num_threads()} hilos")
+    if N_PARALELO > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=N_PARALELO) as ex:
+            list(ex.map(_una, trabajos))
+    else:
+        for t_ in trabajos:
+            _una(t_)
     print(f"\nlisto -> {raiz}.")
 elif MODO == "lstm_sola":
     import gc, random
