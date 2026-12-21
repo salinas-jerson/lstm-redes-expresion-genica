@@ -15,8 +15,6 @@
 #   "lstm_sola"   LSTM sin la base VARSigmoide, directa y sobre la persistencia (Sección 9.5) -> train/lstm_sola_densa20/
 #   "curva"       configuración final con los últimos N registros de entrenamiento (Sección 9.5)
 #                 -> train/curva_densa20/<modelo>_n<N>/
-#   "programador" tasa de aprendizaje a la mitad tras 5 épocas sin mejora (Sección 9.2.3)
-#                 -> train/programador_densa20/lstm_s<semilla>/
 MODO = "ag"
 MODELO = "ambos"      # (modo ag) "lstm": VARSigmoideLSTM | "mlp": VARSigmoideMLP | "ambos": los dos AG a la vez,
                      # cada uno con su población y su carpeta, compartiendo el df, las ventanas y la base VARSigmoide
@@ -35,8 +33,8 @@ ENTRADA = "todos"        # los 200 genes son entrada y salida (nombre de las car
 
 import argparse
 _p = argparse.ArgumentParser(description="VARSigmoide + LSTM|MLP con AG de hiperparámetros")
-_p.add_argument("--modo", choices=("ag", "semillas", "validacion", "memoria", "confirmar", "lstm_sola", "curva",
-                                   "programador"), default=MODO)
+_p.add_argument("--modo", choices=("ag", "semillas", "validacion", "memoria", "confirmar", "lstm_sola", "curva"),
+                default=MODO)
 _p.add_argument("--modelo", choices=("lstm", "mlp", "ambos"), default=MODELO)
 _p.add_argument("--paralelo", type=int, default=N_PARALELO, help="entrenamientos a la vez (hilos de un mismo proceso)")
 _p.add_argument("--generaciones", type=int, default=GENERACIONES_MAX)
@@ -45,7 +43,7 @@ _p.add_argument("--epocas-final", type=int, default=EPOCAS_FINAL, help="épocas 
 _p.add_argument("--individuo", default=None, help='(modo semillas) entrena solo este vector, p. ej. "[3, 5, 48, ...]", '
                                                  'con --semillas, en carpetas <--nombre>_s<semilla>')
 _p.add_argument("--nombre", default="mejor", help="(modo semillas con --individuo) prefijo de las carpetas")
-_p.add_argument("--semillas", default="1,2", help='(modos semillas con --individuo, confirmar y programador) p. ej. "1,2"')
+_p.add_argument("--semillas", default="1,2", help='(modos semillas con --individuo y confirmar) p. ej. "1,2"')
 _p.add_argument("--config", choices=("final", "previa"), default="final",
                 help="(modo memoria) configuración de la LSTM: la final o la de una etapa previa de la búsqueda")
 _p.add_argument("--arqs", default="lstm", help="(modos memoria y confirmar) correcciones: lstm,mlp,bilstm,apilada,ejes,inter")
@@ -128,8 +126,7 @@ GENES_LOG = (3, 6)
 # Individuo de referencia: la mejor configuración de las pruebas exploratorias (3 pasos, 128 unidades, tasa 1e-3).
 individuo_ref = [3, 5, 32, 0.001, 0.9, 0.999, 1e-5, 0, 256, 0, 1.0]
 # Configuración de la LSTM seleccionada en una etapa previa de la búsqueda (2 pasos, 256 unidades): la usan, como
-# indica la tesis, las arquitecturas de la corrección, su confirmación, la historia con 1 de cada 4 ventanas y el
-# programador de la tasa de aprendizaje.
+# indica la tesis, las arquitecturas de la corrección, su confirmación y la historia con 1 de cada 4 ventanas.
 INDIVIDUO_PREVIO = [2, 5, 64, 0.0013826979149698716, 0.804601128535291, 0.9023142423392487,
                     1.0041547454981512e-05, 0, 329, 0, 0.500001]
 
@@ -414,39 +411,6 @@ elif MODO == "lstm_sola":
         gc.collect()
     print(f"\nlisto -> {raiz}.")
 
-elif MODO == "programador":
-    import gc, random
-    from modulos import modules as tra
-    leer.VENTANAS_VISTA = True      # ventanas sin copia: menos memoria (mismos valores)
-    tra.PLATEAU_LR = (0.5, 5)       # mitad de la tasa tras 5 épocas sin mejora (la parada sigue a las 20)
-    sems = [int(v) for v in _a.semillas.split(",")]
-    raiz = f"train/{MODO}{SUF_DATOS}"
-    for MODELO in ("lstm",):              # la tesis reporta la LSTM, con la configuración de una etapa previa
-        ga0 = None
-        mejor = list(INDIVIDUO_PREVIO)
-        print(f"{MODELO.upper()}: {MODO} {tra.PLATEAU_LR} | individuo {mejor} | semillas {sems} -> {raiz}")
-        for sem in sems:
-            ruta = f"{raiz}/{MODELO}_s{sem}"
-            if os.path.exists(f"{ruta}/historial.csv"):
-                print(f"  {MODELO} semilla {sem}: ya entrenado, se omite")
-                continue
-            if _ocupada(ruta):
-                print(f"  {MODELO} semilla {sem}: lo entrena otro proceso, se omite")
-                continue
-            _tomar(ruta)
-            random.seed(sem); np.random.seed(sem); torch.manual_seed(sem)
-            ga = crear_ga(ENTRADA, MODELO, ruta, 1, 1, 1, None, 1, epocas=EPOCAS_FINAL)
-            if ga0 is None:
-                ga0 = ga
-            else:
-                ga.compartir_datos(ga0)
-            ga.evaluar([list(mejor)])
-            _soltar(ruta)
-            if ga is not ga0:
-                del ga
-            gc.collect()
-        ga0 = None; gc.collect()
-    print(f"\nlisto {MODO}")
 elif MODO == "semillas":
     # Cada (individuo, semilla) en su propia carpeta: se reanuda si se corta (las carpetas con historial.csv
     # se saltan). Un entrenamiento a la vez para que la semilla fije la inicialización y el orden de los lotes.

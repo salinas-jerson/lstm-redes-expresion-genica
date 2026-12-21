@@ -31,7 +31,7 @@ pip install -r requirements.txt
 scripts/00_generar_datos.sh                                  # conjuntos A, B y C (GNU Octave)
 scripts/01_ag.sh lstm                                        # AG de la LSTM (y: scripts/01_ag.sh mlp)
 scripts/02_semillas.sh tesis                                 # configuraciones de la tesis, semillas 1 a 5
-scripts/03_validacion_BC.sh ambos                            # luego 04 a 08 (ver MANUAL.md)
+scripts/03_validacion_BC.sh ambos                            # luego 04 a 07 (ver MANUAL.md)
 ```
 
 El detalle de cada paso, los experimentos complementarios y los recursos necesarios están en `MANUAL.md`.

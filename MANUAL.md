@@ -62,10 +62,9 @@ Cada script corresponde a un experimento de la tesis; la última columna indica 
 | 5 | `05_arquitecturas.sh` | `memoria`, `confirmar` | `memoria_densa20_recorte4/`, `confirmar_densa20/` | 9.5 Arquitecturas de la corrección LSTM |
 | 6 | `06_curva.sh` | `curva` | `curva_densa20/{lstm,mlp}_n<N>/` | 9.5 Cantidad de datos de entrenamiento |
 | 7 | `07_lstm_sola.sh` | `lstm_sola` | `lstm_sola_densa20/` | 9.5 LSTM sin la base |
-| 8 | `08_programador.sh` | `programador` | `programador_densa20/lstm_s1, lstm_s2` | 9.2.3 prueba complementaria |
 
 Los pasos 3, 4 y 6 usan la configuración final de cada red (la de mayor skill medio en validación entre la
-referencia y el mejor del AG), así que van después del paso 2. Los pasos 4 (con 1 de cada 4 ventanas), 5 y 8 usan,
+referencia y el mejor del AG), así que van después del paso 2. Los pasos 4 (con 1 de cada 4 ventanas) y 5 usan,
 como indica la tesis, la configuración de LSTM de una etapa previa de la búsqueda (`INDIVIDUO_PREVIO` en
 `run_regrs.py`: 2 pasos y 256 unidades ocultas).
 
@@ -127,7 +126,7 @@ Cromosoma (`run_regrs.py:geneSegment`):
 | Proceso | Memoria aproximada |
 |---|---|
 | AG con 1 / 2 / 3 individuos a la vez | ~1.3 / ~2.3 / ~3.4 GB en el pico de cada generación |
-| Semillas, validación, programador (1 entrenamiento) | ~1 GB (hasta 1.7 GB al ajustar la base en B y C) |
+| Semillas y validación (1 entrenamiento) | ~1 GB (hasta 1.7 GB al ajustar la base en B y C) |
 | Memoria (ventana de 80 instantes), 2 historias a la vez | ~1–1.8 GB |
 | Curva de aprendizaje, 3 tamaños a la vez | ~0.5–1.6 GB según el tamaño |
 
